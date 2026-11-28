@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendrier de l'Avent du Coureur</title>
+<meta name="theme-color" content="#0f2a44">
+<style>
+  :root{
+    --nuit:#0f2a44; --nuit2:#173a5c; --neige:#f4f8fb; --roche:#5b6b7c; --roche2:#3f4d5c;
+    --sapin:#2f7d5b; --rouge:#d9443f; --or:#f2b632; --texte:#eaf1f7;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texte);
+    background:linear-gradient(180deg,var(--nuit) 0%,var(--nuit2) 60%,#244c6e 100%);min-height:100vh;}
+  .flocons{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .flocons i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7;animation:tombe linear infinite}
+  @keyframes tombe{to{transform:translateY(110vh) translateX(30px)}}
+  main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px 14px 90px}
+  header h1{font-size:1.5rem;margin:6px 0 2px;letter-spacing:.3px}
+  header p{margin:0;opacity:.8;font-size:.92rem}
+  .barre{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .barre button,.niveau button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--texte);
+    padding:8px 12px;border-radius:999px;font-size:.85rem;cursor:pointer}
+  .niveau{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .niveau button.actif{background:var(--or);color:#222;border-color:var(--or);font-weight:600}
+
+  /* Tableau de bord */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .stat{background:rgba(255,255,255,.08);border-radius:14px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:1.4rem}
+  .stat span{font-size:.75rem;opacity:.8}
+  .ascension{background:rgba(255,255,255,.06);border-radius:16px;padding:12px;margin-bottom:16px}
+  .ascension svg{width:100%;height:110px;display:block}
+  .ascension small{opacity:.85}
+
+  /* Grille */
+  .grille{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(min-width:600px){.grille{grid-template-columns:repeat(6,1fr)}}
+  .case{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;cursor:pointer;
+    background:linear-gradient(180deg,#cfe3f1,#9fc3dc);box-shadow:0 4px 10px rgba(0,0,0,.25);border:none;padding:0;color:inherit;font:inherit}
+  .case .dedans{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#fff8e7,#ffe9b8);color:#3a2a0a;text-align:center;padding:4px}
+  .case .dedans .km{font-size:1.35rem;font-weight:800}
+  .case .dedans .lbl{font-size:.65rem;opacity:.75}
+  .case.fait .dedans{background:linear-gradient(180deg,#d9f5e5,#a8e3c2);color:#0d3d26}
+  .case.rate .dedans{background:linear-gradient(180deg,#f1e1e1,#e0bcbc);color:#4a1414}
+  .case .badge{position:absolute;top:4px;right:6px;font-size:.9rem}
+  .moitie{position:absolute;top:0;bottom:0;width:50.5%;overflow:hidden;transition:transform .9s cubic-bezier(.6,.05,.3,1);z-index:2}
+  .moitie svg{width:200%;height:100%;display:block}
+  .moitie.g{left:0}
+  .moitie.d{right:0}
+  .moitie.d svg{margin-left:-100%}
+  .case.ouverte .moitie.g{transform:translateX(-110%)}
+  .case.ouverte .moitie.d{transform:translateX(110%)}
+  .num{position:absolute;left:0;right:0;bottom:8px;text-align:center;z-index:3;font-weight:800;font-size:1.3rem;color:#fff;
+    text-shadow:0 2px 4px rgba(0,0,0,.5);transition:opacity .3s}
+  .case.ouverte .num{opacity:0}
+  .case.verrou{filter:saturate(.5) brightness(.85)}
+  .case.verrou::after{content:"🔒";position:absolute;top:6px;left:8px;z-index:4;font-size:.8rem}
+  .case.aujourdhui{outline:3px solid var(--or);outline-offset:2px;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{outline-color:rgba(242,182,50,.3)}}
+
+  /* Fenêtre du jour */
+  .voile{position:fixed;inset:0;background:rgba(5,15,25,.7);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .voile.ok{display:flex}
+  .fiche{background:var(--neige);color:#16222e;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px 28px;
+    animation:monte .35s ease-out}
+  @media(min-width:600px){.voile{align-items:center}.fiche{border-radius:22px}}
+  @keyframes monte{from{transform:translateY(40px);opacity:0}}
+  .fiche h2{margin:0 0 4px;font-size:1.15rem}
+  .fiche .grosKm{font-size:3rem;font-weight:900;color:var(--nuit);margin:6px 0}
+  .fiche .theme{font-size:.95rem;margin:4px 0 10px}
+  .fiche .bonus{background:#fff3d6;border-left:4px solid var(--or);padding:8px 10px;border-radius:8px;font-size:.9rem;margin:10px 0}
+  .fiche .choix{display:flex;gap:10px;margin-top:14px}
+  .fiche .choix button{flex:1;padding:14px;border-radius:14px;border:none;font-size:1rem;font-weight:700;cursor:pointer}
+  .btnFait{background:var(--sapin);color:#fff}
+  .btnRate{background:#e7ecf0;color:#333}
+  .btnFait.sel{box-shadow:0 0 0 3px #9fe0bd}
+  .btnRate.sel{box-shadow:0 0 0 3px #f0a5a5;background:#f6dede}
+  .reel{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.9rem}
+  .reel input{width:90px;padding:8px;border-radius:10px;border:1px solid #c5d1db;font-size:1rem}
+  .fermer{margin-top:14px;width:100%;padding:10px;border:none;background:none;color:#567;font-size:.9rem;cursor:pointer}
+  .repos{color:var(--sapin)}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111c;color:#fff;padding:10px 16px;
+    border-radius:999px;font-size:.9rem;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none}
+  .toast.ok{opacity:1}
+  footer{margin-top:22px;font-size:.78rem;opacity:.7;text-align:center}
+</style>
+</head>
+<body>
+<div class="flocons" id="flocons"></div>
+<main>
+  <header>
+    <h1>🏔️ Calendrier de l'Avent du Coureur</h1>
+    <p>Chaque jour de décembre, une montagne s'ouvre et te donne ta distance du jour (0 à 10 km).</p>
+    <div class="niveau" id="niveau"></div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><b id="sKm">0</b><span>km cumulés</span></div>
+    <div class="stat"><b id="sJours">0/24</b><span>jours faits</span></div>
+    <div class="stat"><b id="sSerie">0</b><span>série 🔥</span></div>
+  </section>
+
+  <section class="ascension">
+    <small id="ascTxt">Ton ascension vers le sommet de Noël</small>
+    <svg viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 110 L60 70 L95 85 L150 30 L195 60 L235 20 L300 110 Z" fill="#3f4d5c"/>
+      <path d="M150 30 L138 42 L150 38 L162 46 Z M235 20 L224 32 L236 28 L246 36 Z" fill="#fff"/>
+      <path id="chemin" d="M0 108 L60 70 L95 85 L150 30 L195 60 L235 20" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3" stroke-dasharray="4 4"/>
+      <path id="cheminFait" d="M0 108 L60 70 L95 85 L150 30 L195 60 L235 20" fill="none" stroke="#f2b632" stroke-width="4" stroke-linecap="round"/>
+      <circle id="coureur" r="6" fill="#d9443f" stroke="#fff" stroke-width="2" cx="0" cy="108"/>
+      <text x="235" y="13" text-anchor="middle" font-size="12">⭐</text>
+    </svg>
+  </section>
+
+  <div class="barre">
+    <button id="btnPartager">📤 Partager mon bilan</button>
+    <button id="btnTest">🧪 Mode test : ouvrir tout</button>
+    <button id="btnReset">↺ Remettre à zéro</button>
+  </div>
+
+  <section class="grille" id="grille"></section>
+
+  <footer>Coaching Clément Bonnaud · Gréoux-les-Bains<br>Écoute ton corps : un jour « 0 km » est un vrai jour de repos 😉</footer>
+</main>
+
+<div class="voile" id="voile">
+  <div class="fiche" role="dialog" aria-modal="true">
+    <h2 id="fTitre">1er décembre</h2>
+    <div class="grosKm" id="fKm">5 km</div>
+    <div class="theme" id="fTheme"></div>
+    <div class="bonus" id="fBonus"></div>
+    <div class="choix">
+      <button class="btnFait" id="fFait">✅ Je l'ai fait</button>
+      <button class="btnRate" id="fRate">❌ Pas fait</button>
+    </div>
+    <div class="reel" id="fReelBox">
+      <label for="fReel">Distance réellement courue :</label>
+      <input id="fReel" type="number" inputmode="decimal" min="0" step="0.1"> km
+    </div>
+    <button class="fermer" id="fFermer">Fermer</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // ---------- Données ----------
+  // Distances de base (km) — 0 = repos. Progressif, avec un final au sommet le 24.
+  const BASE = [3,5,0,4,6,2,7,0,5,4,6,3,0,8,5,4,6,0,7,5,9,3,0,10];
+  const NIVEAUX = {
+    decouverte:{nom:"Découverte", f:0.5},
+    regulier:{nom:"Régulier", f:1},
+    costaud:{nom:"Costaud", f:1.3}
+  };
+  const THEMES = [
+    "Footing tranquille, en aisance respiratoire.",
+    "Footing + 5 accélérations de 20 s en fin de sortie.",
+    "Jour de repos ! Étirements doux ou balade.",
+    "Footing en côte : cherche du dénivelé.",
+    "Sortie nature, sur sentier si possible.",
+    "Petit décrassage, très facile.",
+    "Fartlek : alterne 1' vite / 1' lent au feeling.",
+    "Repos : mobilité hanches et chevilles 10'.",
+    "Footing en musique, avec le sourire.",
+    "Footing avec un·e ami·e : on papote !",
+    "Sortie progressive : finis un peu plus vite.",
+    "Footing léger, avant la fin de semaine.",
+    "Repos : gainage 3 × 30 s.",
+    "Sortie longue du week-end, tranquille.",
+    "Footing + 6 montées de côte courtes.",
+    "Footing récup, très lent.",
+    "Allure « 10 km » sur 3 × 1 km, récup 2'.",
+    "Repos : automassage / rouleau.",
+    "Sortie trail : monte en marchant si besoin.",
+    "Footing illuminations de Noël 🎄",
+    "Grosse sortie avant les fêtes !",
+    "Footing léger, garde des jambes.",
+    "Repos : prépare ta tenue de Noël 🎅",
+    "Le sommet ! Ta plus belle sortie du mois ⭐"
+  ];
+  const BONUS = [
+    "20 squats","3 × 30 s de gainage","10 fentes par jambe","15 pompes (ou sur les genoux)",
+    "30 montées de genoux","20 mollets debout","1' de chaise contre un mur","10 burpees",
+    "20 ponts fessiers","3 × 20 s gainage latéral","15 dips sur une chaise","20 squats sautés",
+    "1' de corde à sauter (imaginaire 😄)","10 fentes sautées","2' d'étirements","20 abdos crunch",
+    "30 s de planche + 30 s superman","15 squats sumo","10 pompes + 10 squats","2 × 1' de gainage",
+    "20 talons-fesses","10 burpees de Noël","Étirements en famille","Un câlin à ton coach 😄"
+  ];
+  const SVG_MONTAGNE = (j)=>{
+    const ciel = ["#9fc3dc","#b7d3e8","#a9c9e2","#c3d9ec"][j%4];
+    return `<svg viewBox="0 0 100 133" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="100" height="133" fill="${ciel}"/>
+      <circle cx="${20+(j*13)%60}" cy="22" r="7" fill="#fff8d0" opacity=".85"/>
+      <path d="M-5 133 L22 70 L38 92 L55 38 L75 80 L88 62 L110 133 Z" fill="#5b6b7c"/>
+      <path d="M55 38 L45 58 L52 54 L57 62 L63 53 Z M22 70 L16 84 L23 80 L28 85 Z M88 62 L83 72 L89 70 L93 74 Z" fill="#fff"/>
+      <path d="M-5 133 L15 105 L35 118 L60 95 L85 112 L110 100 L110 133 Z" fill="#2f7d5b"/>
+      <path d="M50 133 L50 0" stroke="rgba(255,255,255,.35)" stroke-width=".6" stroke-dasharray="2 2"/>
+    </svg>`;
+  };
+
+  // ---------- État (localStorage protégé) ----------
+  const CLE = "avent-coureur-v1";
+  const store = {
+    lire(){ try{ return JSON.parse(localStorage.getItem(CLE)) || null; }catch(e){ return null; } },
+    ecrire(v){ try{ localStorage.setItem(CLE, JSON.stringify(v)); }catch(e){} }
+  };
+  let etat = store.lire() || {niveau:"regulier", ouvertes:{}, statut:{}, reel:{}, test:false};
+
+  // ---------- Dates ----------
+  function jourDispo(){
+    if(etat.test) return 24;
+    const now = new Date();
+    if(now.getMonth()===11) return Math.min(now.getDate(),24); // décembre
+    if(now.getMonth()===0 || now.getMonth()>11) return 24;
+    return 0; // avant décembre
+  }
+  function jourActuel(){ const n=new Date(); return n.getMonth()===11 && n.getDate()<=24 ? n.getDate() : 0; }
+
+  const prevu = j => Math.round(BASE[j-1]*NIVEAUX[etat.niveau].f*10)/10;
+  const fmt = k => (Math.round(k*10)/10).toString().replace(".",",");
+  function kmFait(j){
+    if(etat.statut[j]!=="fait") return 0;
+    const r = parseFloat(etat.reel[j]);
+    return isNaN(r) ? prevu(j) : r;
+  }
+
+  // ---------- Rendu ----------
+  const grille = document.getElementById("grille");
+  function rendreGrille(){
+    grille.innerHTML="";
+    const dispo = jourDispo(), auj = jourActuel();
+    for(let j=1;j<=24;j++){
+      const b = document.createElement("button");
+      b.className="case";
+      b.setAttribute("aria-label","Jour "+j);
+      const km = prevu(j);
+      const st = etat.statut[j];
+      if(etat.ouvertes[j]) b.classList.add("ouverte");
+      if(j>dispo) b.classList.add("verrou");
+      if(j===auj && !etat.test) b.classList.add("aujourdhui");
+      if(st==="fait") b.classList.add("fait");
+      if(st==="rate") b.classList.add("rate");
+      b.innerHTML = `
+        <div class="dedans">
+          <span class="badge">${st==="fait"?"✅":st==="rate"?"❌":""}</span>
+          <span class="lbl">Jour ${j}</span>
+          <span class="km">${km===0?"😴":fmt(km)+" km"}</span>
+          <span class="lbl">${km===0?"repos":"à courir"}</span>
+        </div>
+        <div class="moitie g">${SVG_MONTAGNE(j)}</div>
+        <div class="moitie d">${SVG_MONTAGNE(j)}</div>
+        <div class="num">${j}</div>`;
+      b.addEventListener("click",()=>cliquer(j,b));
+      grille.appendChild(b);
+    }
+    rendreStats();
+  }
+
+  function rendreStats(){
+    let total=0, faits=0, prevuTotal=0;
+    for(let j=1;j<=24;j++){ total+=kmFait(j); prevuTotal+=prevu(j); if(etat.statut[j]==="fait") faits++; }
+    // série : jours consécutifs faits (le repos à 0 km compte s'il est validé) en remontant depuis le dernier jour ouvert
+    let serie=0;
+    const dispo=jourDispo();
+    let dernier=dispo; while(dernier>=1 && !etat.statut[dernier]) dernier--;
+    if(etat.test || dernier>=dispo-1) for(let j=dernier;j>=1 && etat.statut[j]==="fait";j--) serie++;
+    document.getElementById("sKm").textContent=fmt(total);
+    document.getElementById("sJours").textContent=faits+"/24";
+    document.getElementById("sSerie").textContent=serie;
+    const pct = prevuTotal ? Math.min(total/prevuTotal,1) : 0;
+    const chemin = document.getElementById("chemin");
+    const L = chemin.getTotalLength();
+    const cf = document.getElementById("cheminFait");
+    cf.style.strokeDasharray = L; cf.style.strokeDashoffset = L*(1-pct);
+    const p = chemin.getPointAtLength(L*pct);
+    const c = document.getElementById("coureur"); c.setAttribute("cx",p.x); c.setAttribute("cy",p.y);
+    document.getElementById("ascTxt").textContent =
+      pct>=1 ? "⭐ Sommet atteint ! Joyeux Noël, champion·ne !" :
+      `Ascension : ${Math.round(pct*100)} % — ${fmt(total)} / ${fmt(prevuTotal)} km jusqu'au sommet de Noël`;
+  }
+
+  // ---------- Interactions ----------
+  function toast(t){ const e=document.getElementById("toast"); e.textContent=t; e.classList.add("ok"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("ok"),2200); }
+
+  function cliquer(j,b){
+    if(j>jourDispo()){
+      toast(jourDispo()===0 ? "Patience… ça commence le 1er décembre ❄️" : `Pas encore ! Reviens le ${j} décembre 😉`);
+      return;
+    }
+    if(!etat.ouvertes[j]){
+      etat.ouvertes[j]=true; store.ecrire(etat);
+      b.classList.add("ouverte");
+      setTimeout(()=>ouvrirFiche(j),900);
+    } else ouvrirFiche(j);
+  }
+
+  let jourFiche=null;
+  function ouvrirFiche(j){
+    jourFiche=j;
+    const km=prevu(j);
+    document.getElementById("fTitre").textContent = (j===1?"1er":j)+" décembre";
+    const fk=document.getElementById("fKm");
+    fk.textContent = km===0 ? "Repos 😴" : fmt(km)+" km";
+    fk.classList.toggle("repos",km===0);
+    document.getElementById("fTheme").textContent=THEMES[j-1];
+    document.getElementById("fBonus").textContent="💪 Bonus renfo : "+BONUS[j-1];
+    document.getElementById("fReelBox").style.display = km===0 ? "none":"flex";
+    document.getElementById("fReel").value = etat.reel[j] ?? "";
+    document.getElementById("fReel").placeholder = fmt(km);
+    majChoix();
+    document.getElementById("voile").classList.add("ok");
+  }
+  function majChoix(){
+    document.getElementById("fFait").classList.toggle("sel",etat.statut[jourFiche]==="fait");
+    document.getElementById("fRate").classList.toggle("sel",etat.statut[jourFiche]==="rate");
+  }
+  function fermer(){ document.getElementById("voile").classList.remove("ok"); rendreGrille(); }
+
+  document.getElementById("fFait").onclick=()=>{
+    etat.statut[jourFiche] = etat.statut[jourFiche]==="fait" ? undefined : "fait";
+    store.ecrire(etat); majChoix(); rendreStats();
+    if(etat.statut[jourFiche]==="fait"){ toast(prevu(jourFiche)===0?"Repos validé, bien joué 👌":"Bravo ! 🎉"); neigeFete(); }
+  };
+  document.getElementById("fRate").onclick=()=>{
+    etat.statut[jourFiche] = etat.statut[jourFiche]==="rate" ? undefined : "rate";
+    store.ecrire(etat); majChoix(); rendreStats();
+  };
+  document.getElementById("fReel").oninput=(e)=>{
+    const v=e.target.value.replace(",",".");
+    if(v==="") delete etat.reel[jourFiche]; else etat.reel[jourFiche]=v;
+    store.ecrire(etat); rendreStats();
+  };
+  document.getElementById("fFermer").onclick=fermer;
+  document.getElementById("voile").addEventListener("click",e=>{ if(e.target.id==="voile") fermer(); });
+
+  // Niveaux
+  const nv=document.getElementById("niveau");
+  Object.entries(NIVEAUX).forEach(([k,v])=>{
+    const b=document.createElement("button"); b.textContent=v.nom+(k==="decouverte"?" (0-5 km)":k==="regulier"?" (0-10 km)":" (0-13 km)");
+    b.onclick=()=>{ etat.niveau=k; store.ecrire(etat); majNiveau(); rendreGrille(); };
+    b.dataset.k=k; nv.appendChild(b);
+  });
+  function majNiveau(){ [...nv.children].forEach(b=>b.classList.toggle("actif",b.dataset.k===etat.niveau)); }
+
+  document.getElementById("btnTest").onclick=()=>{
+    etat.test=!etat.test; store.ecrire(etat); majTest(); rendreGrille();
+  };
+  function majTest(){ document.getElementById("btnTest").textContent = etat.test ? "🧪 Mode test : ON" : "🧪 Mode test : ouvrir tout"; }
+  document.getElementById("btnReset").onclick=()=>{
+    if(document.getElementById("btnReset").dataset.arm){
+      etat={niveau:etat.niveau,ouvertes:{},statut:{},reel:{},test:etat.test}; store.ecrire(etat);
+      delete document.getElementById("btnReset").dataset.arm; document.getElementById("btnReset").textContent="↺ Remettre à zéro";
+      rendreGrille(); toast("Calendrier remis à zéro");
+    } else {
+      document.getElementById("btnReset").dataset.arm="1"; document.getElementById("btnReset").textContent="Sûr ? Touche encore";
+      setTimeout(()=>{ const r=document.getElementById("btnReset"); delete r.dataset.arm; r.textContent="↺ Remettre à zéro"; },3000);
+    }
+  };
+  document.getElementById("btnPartager").onclick=async()=>{
+    let total=0,faits=0; for(let j=1;j<=24;j++){ total+=kmFait(j); if(etat.statut[j]==="fait") faits++; }
+    const txt=`🏔️ Calendrier de l'Avent du Coureur : ${faits}/24 jours faits, ${fmt(total)} km cumulés ! Et toi ? ${location.href}`;
+    try{ if(navigator.share){ await navigator.share({text:txt}); return; } }catch(e){ return; }
+    try{ await navigator.clipboard.writeText(txt); toast("Bilan copié 📋"); }catch(e){ toast(txt); }
+  };
+
+  // Neige
+  const fl=document.getElementById("flocons");
+  for(let i=0;i<40;i++){ const f=document.createElement("i"); f.style.left=Math.random()*100+"%";
+    const s=2+Math.random()*4; f.style.width=f.style.height=s+"px";
+    f.style.animationDuration=(6+Math.random()*10)+"s"; f.style.animationDelay=(-Math.random()*16)+"s"; fl.appendChild(f); }
+  function neigeFete(){
+    for(let i=0;i<30;i++){ const f=document.createElement("i"); f.style.left=Math.random()*100+"%";
+      f.style.background=["#f2b632","#d9443f","#2f7d5b","#fff"][i%4]; f.style.width=f.style.height="8px";
+      f.style.animationDuration=(2+Math.random()*2)+"s"; fl.appendChild(f); setTimeout(()=>f.remove(),4000); }
+  }
+
+  majNiveau(); majTest(); rendreGrille();
+})();
+</script>
+</body>
+</html>
