@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendrier de l'Avent du Coureur</title>
 <meta name="theme-color" content="#0f2a44">
 <style>
@@ -363,7 +363,7 @@
   document.getElementById("btnPartager").onclick=async()=>{
     let total=0,faits=0; for(let j=1;j<=24;j++){ total+=kmFait(j); if(etat.statut[j]==="fait") faits++; }
     const txt=`🏔️ Calendrier de l'Avent du Coureur : ${faits}/24 jours faits, ${fmt(total)} km cumulés ! Et toi ? ${location.href}`;
-    try{ if(navigator.share){ await navigator.share({text:txt}); return; } }catch(e){ return; }
+    try{ if(navigator.share){ await navigator.share({text:txt}); return; } }catch(e){ if(e && e.name==='AbortError') return; }
     try{ await navigator.clipboard.writeText(txt); toast("Bilan copié 📋"); }catch(e){ toast(txt); }
   };
 
