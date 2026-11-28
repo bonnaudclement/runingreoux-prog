@@ -86,6 +86,32 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111c;color:#fff;padding:10px 16px;
     border-radius:999px;font-size:.9rem;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none}
   .toast.ok{opacity:1}
+
+  /* Accès par code */
+  .porte{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px;
+    background:linear-gradient(180deg,rgba(15,42,68,.97),rgba(36,76,110,.97))}
+  .porte.cache{display:none}
+  .carte{background:var(--neige);color:#16222e;border-radius:22px;padding:22px 18px;width:100%;max-width:420px}
+  .carte h2{margin:0 0 6px;font-size:1.3rem}
+  .carte p{margin:6px 0;font-size:.92rem;color:#3a4a5a}
+  .carte label{display:block;font-size:.85rem;margin:10px 0 4px;color:#3a4a5a}
+  .carte input[type=text],.carte input[type=email]{width:100%;padding:12px;border-radius:12px;border:1px solid #c5d1db;font-size:16px}
+  .carte .coche{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin:10px 0 0}
+  .carte .coche input{margin-top:3px}
+  .carte .go{width:100%;margin-top:14px;padding:14px;border:none;border-radius:14px;background:var(--sapin);color:#fff;font-size:1rem;font-weight:700;cursor:pointer}
+  .carte .go:disabled{opacity:.6}
+  .carte .lien{background:none;border:none;color:var(--nuit2);text-decoration:underline;font-size:.88rem;margin-top:12px;cursor:pointer;padding:6px 0}
+  .carte .msg{min-height:1.2em;font-size:.88rem;margin-top:8px}
+  .carte .msg.err{color:var(--rouge)} .carte .msg.ok{color:var(--sapin)}
+  .codeInput{text-transform:uppercase;letter-spacing:2px;font-weight:700;text-align:center}
+  /* Badges */
+  .badges{background:rgba(255,255,255,.06);border-radius:16px;padding:12px;margin-bottom:16px}
+  .badges h3{margin:0 0 8px;font-size:.95rem}
+  .lstBadges{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .bdg{text-align:center;font-size:.62rem;line-height:1.15;padding:6px 2px;border-radius:10px;background:rgba(255,255,255,.06);opacity:.35;filter:grayscale(1)}
+  .bdg.ok{opacity:1;filter:none;background:rgba(242,182,50,.18)}
+  .bdg span{display:block;font-size:1.5rem;margin-bottom:2px}
+  .salut{font-weight:600;color:var(--or)}
   footer{margin-top:22px;font-size:.78rem;opacity:.7;text-align:center}
 </style>
 </head>
@@ -94,7 +120,7 @@
 <main>
   <header>
     <h1>🏔️ Calendrier de l'Avent du Coureur</h1>
-    <p>Chaque jour de décembre, une montagne s'ouvre et te donne ta distance du jour (0 à 10 km).</p>
+    <p><span class="salut" id="salut"></span>Chaque jour de décembre, une montagne s'ouvre et te donne ta distance du jour (0 à 10 km).</p>
     <div class="niveau" id="niveau"></div>
   </header>
 
@@ -116,9 +142,16 @@
     </svg>
   </section>
 
+  <section class="badges">
+    <h3>🏅 Mes badges <small id="nbBadges"></small></h3>
+    <div class="lstBadges" id="lstBadges"></div>
+  </section>
+
   <div class="barre">
+    <button id="btnDiplome">🎓 Mon diplôme</button>
+    <button id="btnRappel">⏰ Rappel 7h dans mon agenda</button>
     <button id="btnPartager">📤 Partager mon bilan</button>
-    <button id="btnTest">🧪 Mode test : ouvrir tout</button>
+    <button id="btnTest" hidden>🧪 Mode test : ouvrir tout</button>
     <button id="btnReset">↺ Remettre à zéro</button>
   </div>
 
@@ -146,8 +179,44 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<div class="porte cache" id="porte">
+  <div class="carte">
+    <div id="etapeInscr">
+      <h2>🏔️ Calendrier de l'Avent du Coureur</h2>
+      <p>Gratuit ! Inscris-toi : tu reçois ton <b>code personnel</b> par mail pour ouvrir ton calendrier.</p>
+      <form id="formInscr" novalidate>
+        <label for="iPrenom">Prénom</label>
+        <input type="text" id="iPrenom" autocomplete="given-name" maxlength="40" required>
+        <label for="iEmail">Adresse mail</label>
+        <input type="email" id="iEmail" autocomplete="email" maxlength="120" required>
+        <label class="coche"><input type="checkbox" id="iRappel" checked> Recevoir chaque matin le rappel « ta montagne t'attend » par mail</label>
+        <label class="coche"><input type="checkbox" id="iInfos"> Recevoir les conseils et offres de Clément Bonnaud Coaching</label>
+        <button class="go" id="btnInscr" type="submit">Recevoir mon code</button>
+      </form>
+      <div class="msg" id="msgInscr"></div>
+      <button class="lien" id="versCode">J'ai déjà mon code</button>
+    </div>
+    <div id="etapeCode" hidden>
+      <h2>🔑 Ton code</h2>
+      <p id="txtCode">Tape le code reçu par mail (pense à regarder dans les spams).</p>
+      <form id="formCode" novalidate>
+        <input type="text" id="iCode" class="codeInput" placeholder="NEIGE-1234" autocomplete="one-time-code" maxlength="20">
+        <button class="go" id="btnCode" type="submit">Ouvrir mon calendrier</button>
+      </form>
+      <div class="msg" id="msgCode"></div>
+      <button class="lien" id="versInscr">Je n'ai pas de code, je m'inscris</button>
+    </div>
+    <p style="font-size:.75rem;margin-top:14px;color:#789">Ton mail sert uniquement au calendrier (et aux infos coaching si tu as coché). Désinscription sur simple demande.</p>
+  </div>
+</div>
+
 <script>
 (function(){
+  // ---------- Réglages ----------
+  // Colle ici l'adresse de l'appli Web Google Apps Script (voir LISEZMOI.md).
+  // Laissée vide = mode démo (le code s'affiche à l'écran au lieu d'être envoyé par mail).
+  const API_URL = "";
+
   // ---------- Données ----------
   // Distances de base (km) — 0 = repos. Progressif, avec un final au sommet le 24.
   const BASE = [3,5,0,4,6,2,7,0,5,4,6,3,0,8,5,4,6,0,7,5,9,3,0,10];
@@ -209,6 +278,104 @@
     ecrire(v){ try{ localStorage.setItem(CLE, JSON.stringify(v)); }catch(e){} }
   };
   let etat = store.lire() || {niveau:"regulier", ouvertes:{}, statut:{}, reel:{}, test:false};
+  etat.badgesVus = etat.badgesVus || [];
+  if(location.hash==="#test") document.getElementById("btnTest").hidden=false; else etat.test=false;
+
+  // ---------- API ----------
+  async function api(data){
+    if(!API_URL) return demo(data);
+    const r = await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+    return r.json();
+  }
+  function demo(d){ // simulation locale sans serveur
+    if(d.action==="inscription"){ const c="DEMO-"+(1000+Math.floor(Math.random()*9000)); demo.dernier={code:c,prenom:d.prenom}; return {ok:true,demoCode:c}; }
+    if(d.action==="verifier"){ const c=String(d.code).toUpperCase(); return c.startsWith("DEMO-")?{ok:true,prenom:(demo.dernier&&demo.dernier.prenom)||"Coureur"}:{ok:false,erreur:"Code inconnu"}; }
+    return {ok:true};
+  }
+  let timerSync=null;
+  function synchro(){
+    if(!etat.code || !API_URL) return;
+    clearTimeout(timerSync);
+    timerSync=setTimeout(()=>{ const s=calcul(); api({action:"progres",code:etat.code,faits:s.faits,km:Math.round(s.km*10)/10}).catch(()=>{}); },1500);
+  }
+
+  // ---------- Porte d'entrée (inscription / code) ----------
+  const porte=document.getElementById("porte");
+  function montrerEtape(code){
+    document.getElementById("etapeInscr").hidden=code; document.getElementById("etapeCode").hidden=!code;
+  }
+  if(!etat.code){ porte.classList.remove("cache"); }
+  document.getElementById("versCode").onclick=()=>montrerEtape(true);
+  document.getElementById("versInscr").onclick=()=>montrerEtape(false);
+  document.getElementById("formInscr").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const m=document.getElementById("msgInscr"), b=document.getElementById("btnInscr");
+    const prenom=document.getElementById("iPrenom").value.trim(), email=document.getElementById("iEmail").value.trim();
+    if(!prenom){ m.className="msg err"; m.textContent="Indique ton prénom."; return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ m.className="msg err"; m.textContent="Adresse mail invalide."; return; }
+    b.disabled=true; m.className="msg"; m.textContent="Envoi en cours…";
+    try{
+      const r=await api({action:"inscription",prenom,email,rappel:document.getElementById("iRappel").checked,infos:document.getElementById("iInfos").checked});
+      if(!r.ok) throw new Error(r.erreur||"Erreur");
+      montrerEtape(true);
+      document.getElementById("txtCode").textContent = r.demoCode
+        ? "Mode démo : ton code est "+r.demoCode+" (en vrai, il arrive par mail)."
+        : (r.renvoi?"Tu étais déjà inscrit·e : ":"")+"Code envoyé à "+email+" ! Regarde tes mails (et les spams) puis tape-le ici.";
+      m.textContent="";
+    }catch(err){ m.className="msg err"; m.textContent="Oups : "+err.message+". Réessaie dans un instant."; }
+    b.disabled=false;
+  });
+  document.getElementById("formCode").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const m=document.getElementById("msgCode"), b=document.getElementById("btnCode");
+    const code=document.getElementById("iCode").value.trim().toUpperCase();
+    if(code.length<4){ m.className="msg err"; m.textContent="Tape ton code."; return; }
+    b.disabled=true; m.className="msg"; m.textContent="Vérification…";
+    try{
+      const r=await api({action:"verifier",code});
+      if(!r.ok) throw new Error("code inconnu");
+      etat.code=code; etat.prenom=String(r.prenom||""); store.ecrire(etat);
+      porte.classList.add("cache"); majSalut(); toast("Bienvenue "+etat.prenom+" ! 🏔️"); synchro();
+    }catch(err){ m.className="msg err"; m.textContent="Ce code ne marche pas. Vérifie-le dans ton mail."; }
+    b.disabled=false;
+  });
+  function majSalut(){ document.getElementById("salut").textContent = etat.prenom ? "Salut "+etat.prenom+" ! " : ""; }
+
+  // ---------- Badges ----------
+  const BADGES=[
+    {id:"premier",ico:"👟",nom:"Premier pas",desc:"1er jour validé",t:s=>s.faits>=1},
+    {id:"serie3",ico:"🔥",nom:"En feu",desc:"3 jours d'affilée",t:s=>s.serieMax>=3},
+    {id:"serie7",ico:"⚡",nom:"Inarrêtable",desc:"7 jours d'affilée",t:s=>s.serieMax>=7},
+    {id:"repos",ico:"😴",nom:"Sage",desc:"3 repos respectés",t:s=>s.repos>=3},
+    {id:"mi",ico:"⛰️",nom:"Mi-parcours",desc:"12 jours validés",t:s=>s.faits>=12},
+    {id:"km25",ico:"🥉",nom:"25 km",desc:"25 km cumulés",t:s=>s.km>=25},
+    {id:"km50",ico:"🥈",nom:"50 km",desc:"50 km cumulés",t:s=>s.km>=50},
+    {id:"km100",ico:"🥇",nom:"100 km",desc:"100 km cumulés",t:s=>s.km>=100},
+    {id:"sommet",ico:"⭐",nom:"Sommet",desc:"Le 24 validé",t:s=>etat.statut[24]==="fait"},
+    {id:"fidele",ico:"🏆",nom:"Fidèle",desc:"24 jours sur 24",t:s=>s.faits>=24}
+  ];
+  function calcul(){
+    let km=0,faits=0,repos=0,serieMax=0,cur=0;
+    for(let j=1;j<=24;j++){
+      km+=kmFait(j);
+      if(etat.statut[j]==="fait"){ faits++; cur++; serieMax=Math.max(serieMax,cur); if(prevu(j)===0) repos++; } else cur=0;
+    }
+    return {km,faits,repos,serieMax};
+  }
+  function rendreBadges(annoncer){
+    const s=calcul(), box=document.getElementById("lstBadges");
+    let n=0; const nouveaux=[];
+    box.innerHTML=BADGES.map(b=>{
+      const ok=b.t(s); if(ok){ n++; if(!etat.badgesVus.includes(b.id)) nouveaux.push(b); }
+      return `<div class="bdg${ok?" ok":""}" title="${b.desc}"><span>${b.ico}</span>${b.nom}</div>`;
+    }).join("");
+    document.getElementById("nbBadges").textContent=`(${n}/${BADGES.length})`;
+    if(nouveaux.length){
+      etat.badgesVus.push(...nouveaux.map(b=>b.id)); store.ecrire(etat);
+      if(annoncer){ setTimeout(()=>{ toast("🏅 Nouveau badge : "+nouveaux.map(b=>b.ico+" "+b.nom).join(", ")); neigeFete(); },900); }
+    }
+    return s;
+  }
 
   // ---------- Dates ----------
   function jourDispo(){
@@ -278,6 +445,7 @@
     cf.style.strokeDasharray = L; cf.style.strokeDashoffset = L*(1-pct);
     const p = chemin.getPointAtLength(L*pct);
     const c = document.getElementById("coureur"); c.setAttribute("cx",p.x); c.setAttribute("cy",p.y);
+    rendreBadges(true); synchro();
     document.getElementById("ascTxt").textContent =
       pct>=1 ? "⭐ Sommet atteint ! Joyeux Noël, champion·ne !" :
       `Ascension : ${Math.round(pct*100)} % — ${fmt(total)} / ${fmt(prevuTotal)} km jusqu'au sommet de Noël`;
@@ -352,7 +520,7 @@
   function majTest(){ document.getElementById("btnTest").textContent = etat.test ? "🧪 Mode test : ON" : "🧪 Mode test : ouvrir tout"; }
   document.getElementById("btnReset").onclick=()=>{
     if(document.getElementById("btnReset").dataset.arm){
-      etat={niveau:etat.niveau,ouvertes:{},statut:{},reel:{},test:etat.test}; store.ecrire(etat);
+      etat={niveau:etat.niveau,ouvertes:{},statut:{},reel:{},test:etat.test,badgesVus:[],code:etat.code,prenom:etat.prenom}; store.ecrire(etat);
       delete document.getElementById("btnReset").dataset.arm; document.getElementById("btnReset").textContent="↺ Remettre à zéro";
       rendreGrille(); toast("Calendrier remis à zéro");
     } else {
@@ -367,6 +535,46 @@
     try{ await navigator.clipboard.writeText(txt); toast("Bilan copié 📋"); }catch(e){ toast(txt); }
   };
 
+  // ---------- Rappel agenda (.ics) ----------
+  document.getElementById("btnRappel").onclick=()=>{
+    const an=new Date().getMonth()===0 ? new Date().getFullYear()-1 : new Date().getFullYear();
+    const url=location.href.split("#")[0];
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Calendrier Avent Coureur//FR","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      "UID:avent-coureur-"+an+"@clementbonnaud","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
+      "DTSTART:"+an+"1201T060000Z","DURATION:PT15M","RRULE:FREQ=DAILY;COUNT=24",
+      "SUMMARY:🏔️ Ta montagne du jour t'attend !","DESCRIPTION:Ouvre ta case du jour : "+url,"URL:"+url,
+      "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DESCRIPTION:Calendrier de l'Avent du Coureur","END:VALARM",
+      "END:VEVENT","END:VCALENDAR"].join("\r\n");
+    telecharger(new Blob([ics],{type:"text/calendar"}),"rappel-calendrier-avent.ics");
+    toast("Ouvre le fichier pour l'ajouter à ton agenda 📅");
+  };
+  function telecharger(blob,nom){
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nom;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  }
+
+  // ---------- Diplôme ----------
+  document.getElementById("btnDiplome").onclick=async()=>{
+    const s=calcul(), W=1080, H=1350, c=document.createElement("canvas"); c.width=W; c.height=H;
+    const x=c.getContext("2d");
+    const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0f2a44"); g.addColorStop(1,"#2a5a80"); x.fillStyle=g; x.fillRect(0,0,W,H);
+    x.fillStyle="rgba(255,255,255,.7)"; for(let i=0;i<90;i++){ x.beginPath(); x.arc(Math.random()*W,Math.random()*H*.7,1+Math.random()*3,0,7); x.fill(); }
+    x.fillStyle="#3f4d5c"; x.beginPath(); x.moveTo(0,H); x.lineTo(0,1050); x.lineTo(250,820); x.lineTo(400,950); x.lineTo(620,700); x.lineTo(820,900); x.lineTo(W,780); x.lineTo(W,H); x.fill();
+    x.fillStyle="#fff"; x.beginPath(); x.moveTo(620,700); x.lineTo(570,770); x.lineTo(610,750); x.lineTo(640,780); x.lineTo(670,745); x.fill();
+    x.fillStyle="#2f7d5b"; x.beginPath(); x.moveTo(0,H); x.lineTo(0,1150); x.lineTo(300,1080); x.lineTo(600,1160); x.lineTo(W,1060); x.lineTo(W,H); x.fill();
+    x.textAlign="center"; x.fillStyle="#f2b632"; x.font="800 54px system-ui,sans-serif"; x.fillText("🏔️ DIPLÔME",W/2,150);
+    x.fillStyle="#eaf1f7"; x.font="500 38px system-ui,sans-serif"; x.fillText("Calendrier de l'Avent du Coureur",W/2,215);
+    x.font="800 96px system-ui,sans-serif"; x.fillStyle="#fff"; x.fillText(etat.prenom||"Champion·ne",W/2,360);
+    x.font="900 150px system-ui,sans-serif"; x.fillStyle="#f2b632"; x.fillText(fmt(s.km)+" km",W/2,540);
+    x.font="600 44px system-ui,sans-serif"; x.fillStyle="#eaf1f7"; x.fillText(s.faits+" jours sur 24 · série max "+s.serieMax+" 🔥",W/2,620);
+    const ok=BADGES.filter(b=>b.t(s)).map(b=>b.ico); x.font="64px system-ui,sans-serif"; x.fillText(ok.join(" ")||"🎄",W/2,1010);
+    x.font="600 34px system-ui,sans-serif"; x.fillStyle="#fff"; x.fillText("Coaching Clément Bonnaud · Gréoux-les-Bains",W/2,1270);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const f=new File([blob],"diplome-avent-coureur.png",{type:"image/png"});
+    try{ if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:"Mon Calendrier de l'Avent du Coureur 🏔️"}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
+    telecharger(blob,"diplome-avent-coureur.png"); toast("Diplôme téléchargé 🎓");
+  };
+
   // Neige
   const fl=document.getElementById("flocons");
   for(let i=0;i<40;i++){ const f=document.createElement("i"); f.style.left=Math.random()*100+"%";
@@ -378,7 +586,7 @@
       f.style.animationDuration=(2+Math.random()*2)+"s"; fl.appendChild(f); setTimeout(()=>f.remove(),4000); }
   }
 
-  majNiveau(); majTest(); rendreGrille();
+  majNiveau(); majTest(); majSalut(); rendreGrille();
 })();
 </script>
 </body>
